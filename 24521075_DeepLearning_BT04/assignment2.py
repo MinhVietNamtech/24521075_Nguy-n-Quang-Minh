@@ -3,6 +3,7 @@ from torch import nn
 from torch.utils.data import DataLoader
 import os
 from shutil import copyfile
+import numpy as np
 from tqdm import tqdm
 from rouge_score.rouge_scorer import RougeScorer
 from sacrebleu import corpus_bleu as list_bleu
@@ -131,22 +132,21 @@ def main(
     ).to(device)
     optim = torch.optim.Adam(model.parameters(), lr=learning_rate, betas=(0.9, 0.98))
 
+    patience = 0
     while True:
         train(epoch, model, train_dataloader, optim)
         # val scores
         results = evaluate_metrics(epoch, model, dev_dataloader)
         scores = [r["scores"] for r in results]
-        print(f"Dev scores: {scores}")
         score = [s[score_name] for s in scores]
+        avg_score = np.array(score).mean()
 
         # Prepare for next epoch
         is_the_best_model = False
-
-        for s in score: # Compare with the best score in the scores list
-            if s > best_score:
-                best_score = s
-                patience = 0
-                is_the_best_model = True
+        if avg_score > best_score:
+            best_score = avg_score
+            patience = 0
+            is_the_best_model = True
         if not is_the_best_model: # Best score unchanges despite of traversing the entire scores
             patience += 1
 
@@ -163,7 +163,7 @@ def main(
             "optimizer": optim.state_dict()
         }, checkpoint_path)
 
-        print(f"Best score: {best_score:.4f}")
+        print(f"Best average score: {best_score:.4f}")
 
         if is_the_best_model:
             copyfile(

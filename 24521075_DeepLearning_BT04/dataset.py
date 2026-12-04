@@ -23,7 +23,7 @@ class PhoMTDataset(Dataset):
 
         with open(path, encoding="utf-8-sig") as f:
             data = json.load(f)
-        self.data = data[:1000]  # Limit to first 1000 items for small dataset
+        self.data = data  # Limit to first 1000 items for small dataset
         self.vocab = vocab
 
     def __len__(self) -> int:
